@@ -191,7 +191,8 @@ int main(int argc, char **argv) {
     if (groups && *groups) {
         char buf[1024];
         snprintf(buf, sizeof buf, "%s", groups);
-        for (char *t = strtok(buf, ","); t; t = strtok(NULL, ",")) {
+        char *save = NULL;
+        for (char *t = strtok_r(buf, ",", &save); t; t = strtok_r(NULL, ",", &save)) {
             if (ng == MAX_GROUPS) usage("too many groups");
             gl[ng++] = (gid_t)number(t, "--groups");
         }
