@@ -30,6 +30,8 @@ class Supervisor internal constructor(
             false
         }
     },
+    /** Root mode: the live process group recorded in a daemon's pidfile, if any ([RootMode.groupFromPidFile]). */
+    private val pidFileGroup: (File) -> Int? = { RootMode.groupFromPidFile(it) },
     private val clockMs: () -> Long = { SystemClock.elapsedRealtime() },
     private val graceMs: Long = GRACE_MS,
     private val killWaitMs: Long = KILL_WAIT_MS,
@@ -165,10 +167,26 @@ class Supervisor internal constructor(
             pgid = 0
         }
 
-        /** Signals the daemon's process group; false if there's no group to signal. */
+        /**
+         * Signals the daemon's process group; false if there's no group to signal. A root-mode
+         * daemon runs in a session started by hdroot under the root manager, not under the su
+         * process this app started, so its group comes from its pidfile.
+         */
         private fun killGroup(force: Boolean): Boolean {
-            val id = pgid.takeIf { it > 0 } ?: return false
-            return signalGroup(id, force)
+            var signalled = false
+            pgid.takeIf { it > 0 }?.let { signalled = signalGroup(it, force) }
+            spec.pidFile?.let(pidFileGroup)?.let { signalled = signalGroup(it, force) || signalled }
+            return signalled
+        }
+
+        /** A root-mode daemon left by an earlier app process (killed or updated) would hold its ports. */
+        private fun clearStalePidFile() {
+            val f = spec.pidFile ?: return
+            pidFileGroup(f)?.let {
+                log.add("! stopping a copy left running by an earlier start")
+                signalGroup(it, true)
+            }
+            f.delete()
         }
 
         private fun loop() {
@@ -202,6 +220,7 @@ class Supervisor internal constructor(
         }
 
         private fun runOnce(): Int {
+            clearStalePidFile()
             val pb = ProcessBuilder(commandPrefix() + spec.command).directory(spec.workdir ?: defaultWorkdir).redirectErrorStream(true)
             pb.environment().putAll(baseEnv())
             pb.environment().putAll(spec.env)
@@ -227,6 +246,7 @@ class Supervisor internal constructor(
             // Don't leave anything the daemon spawned running into the next attempt.
             killGroup(force = true)
             pgid = 0
+            spec.pidFile?.delete()
             return rc
         }
 

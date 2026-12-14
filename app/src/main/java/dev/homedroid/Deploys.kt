@@ -289,11 +289,8 @@ class Deploys(private val ctx: Context, private val paths: Paths) {
             )
         }
         val start = d.start.ifEmpty { Runtimes.defaultStart(st.runtime) }
-        return Spec(
-            d.service,
-            alpine.command(listOf("/bin/sh", "-c", "cd /srv/${d.id} && $start"), runEnv(d)),
-            alpine.processEnv(),
-        )
+        val launch = alpine.daemon(d.service, listOf("/bin/sh", "-c", "cd /srv/${d.id} && $start"), runEnv(d))
+        return Spec(d.service, launch.command, launch.env, pidFile = launch.pidFile)
     }
 
     /** Environment [d] runs with, also used for its pipeline steps. */

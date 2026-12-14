@@ -211,6 +211,11 @@
     <string name="settings_start_on_boot_body">إعادة تشغيل الخادم عند إعادة تشغيل هذا الهاتف</string>
     <string name="settings_memory_logs">الاحتفاظ بالسجلات في الذاكرة فقط</string>
     <string name="settings_memory_logs_body">يقلّل الكتابة على تخزين الهاتف. تُفقد سجلات الخدمات والتثبيت وSSH والوصول إلى الويب عند إعادة تشغيل الخادم</string>
+    <string name="settings_root_mode">وضع الروت</string>
+    <string name="settings_root_mode_body">للهواتف التي عليها روت فقط: يشغّل التطبيقات في chroot حقيقي بدلًا من proot، فتصبح التطبيقات والتخزين أسرع مع روابط صلبة حقيقية وإيقاف أقل في الخلفية. تبقى التطبيقات تعمل بمستخدم Homedroid نفسه</string>
+    <string name="settings_root_mode_asking">جارٍ طلب صلاحية الروت…</string>
+    <string name="settings_root_mode_on">وضع الروت مفعّل. تُعاد تشغيل التطبيقات مرة واحدة للانتقال</string>
+    <string name="settings_root_mode_denied">لم تُمنح صلاحية الروت. اسمح لـ Homedroid في مدير الروت لديك (Magisk أو KernelSU أو APatch) ثم حاول مجددًا</string>
     <string name="settings_services">الخدمات والاتصالات</string>
     <string name="settings_services_body">التغييرات تعيد تشغيل الخدمات العاملة.</string>
     <string name="settings_ssh_port">منفذ SSH</string>

@@ -8,6 +8,8 @@ data class Spec(
     val command: List<String>,
     val env: Map<String, String> = emptyMap(),
     val workdir: File? = null,
+    /** Root mode only: where the hdroot launcher records the daemon's process group ([RootMode]). */
+    val pidFile: File? = null,
 )
 
 /**

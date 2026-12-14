@@ -206,6 +206,11 @@
     <string name="settings_start_on_boot_body">Поднимать сервер после перезагрузки телефона</string>
     <string name="settings_memory_logs">Хранить журналы только в памяти</string>
     <string name="settings_memory_logs_body">Бережёт память телефона. Журналы служб, установки, SSH и веб-доступа пропадают при перезапуске сервера</string>
+    <string name="settings_root_mode">Режим root</string>
+    <string name="settings_root_mode_body">Только для телефонов с root: запускает приложения в настоящем chroot вместо proot — приложения и хранилище работают быстрее, есть настоящие жёсткие ссылки, меньше закрытий в фоне. Приложения по-прежнему работают от пользователя Homedroid</string>
+    <string name="settings_root_mode_asking">Запрашиваем доступ root…</string>
+    <string name="settings_root_mode_on">Режим root включён. Приложения один раз перезапустятся</string>
+    <string name="settings_root_mode_denied">Доступ root не предоставлен. Разрешите Homedroid в менеджере root (Magisk, KernelSU или APatch) и попробуйте снова</string>
     <string name="settings_services">Службы и подключения</string>
     <string name="settings_services_body">Изменения перезапускают работающие службы.</string>
     <string name="settings_ssh_port">Порт SSH</string>

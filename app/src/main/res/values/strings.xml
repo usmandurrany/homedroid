@@ -202,6 +202,11 @@
     <string name="settings_start_on_boot_body">Bring the server back when this phone restarts</string>
     <string name="settings_memory_logs">Keep logs in memory only</string>
     <string name="settings_memory_logs_body">Spares the phone\'s storage. Service, install, SSH and web access logs are lost when the server restarts</string>
+    <string name="settings_root_mode">Root mode</string>
+    <string name="settings_root_mode_body">Rooted phones only: runs apps in a real chroot instead of proot, for faster apps and storage, real hard links and fewer background kills. Apps still run as Homedroid\'s own user</string>
+    <string name="settings_root_mode_asking">Asking for root access…</string>
+    <string name="settings_root_mode_on">Root mode is on. Apps restart once to switch over</string>
+    <string name="settings_root_mode_denied">Root access was not granted. Allow Homedroid in your root manager (Magisk, KernelSU or APatch) and try again</string>
     <string name="settings_services">Services &amp; connections</string>
     <string name="settings_services_body">Changes restart services that are running.</string>
     <string name="settings_ssh_port">SSH port</string>

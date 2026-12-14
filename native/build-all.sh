@@ -5,4 +5,5 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 "$here/build.sh" "$@"
 "$here/build-proot.sh" "$@"
+"$here/build-hdroot.sh" "$@"
 "$here/build-ffmpeg.sh" "$@"

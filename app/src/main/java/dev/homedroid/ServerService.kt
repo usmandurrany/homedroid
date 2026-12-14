@@ -310,6 +310,7 @@ class ServerService : Service() {
         refreshAlpine(paths, alpine)
         alpine.refreshShellRc()
         val cfg = Config(this)
+        if (cfg.rootMode) prepareRootMode()
         val gated = syncDomainsAndGate(paths, alpine, cfg)
         val next = Supervisor(paths, Services.enabled(this, paths, cfg, skipAppIds = gated + PausedApps.snapshot()))
         if (stopping) return
@@ -318,6 +319,19 @@ class ServerService : Service() {
         next.start()
         // tailscaled keeps its own state, but settings changed while it was off still need applying.
         if (cfg.tailscaleEnabled) Thread({ runCatching { Tailscale(paths, cfg).apply() } }, "tailscale-up").apply { isDaemon = true; start() }
+    }
+
+    /**
+     * Root mode: checks su is still granted (it can be revoked in the root manager) before any
+     * daemon starts, and keeps the phone from putting the app to sleep. Runs on the worker thread.
+     */
+    private fun prepareRootMode() {
+        if (RootMode.probe()) {
+            RootMode.allowBackground(packageName)
+            Jobs.line("Root mode: apps run in a chroot (volumes without FUSE: ${RootMode.rawVolumes.size})")
+        } else {
+            Jobs.line("Root mode: root access is unavailable or was refused; apps run under proot")
+        }
     }
 
     /** Forgets [app]'s saved Tailscale Serve/Funnel route; returns whether there was one. */

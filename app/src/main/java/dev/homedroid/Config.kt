@@ -50,6 +50,14 @@ class Config(ctx: Context) {
         get() = prefs.getBoolean("camera_armed", false)
         set(v) = prefs.edit().putBoolean("camera_armed", v).apply()
 
+    /**
+     * Root mode ([RootMode]): on a rooted phone, run Alpine apps and images in a real chroot
+     * instead of proot. Set only after root was granted; daemons fall back to proot without it.
+     */
+    var rootMode: Boolean
+        get() = prefs.getBoolean("root_mode", false)
+        set(v) = prefs.edit().putBoolean("root_mode", v).apply()
+
     var wolEnabled: Boolean
         get() = prefs.getBoolean("wol", false)
         set(v) = prefs.edit().putBoolean("wol", v).apply()

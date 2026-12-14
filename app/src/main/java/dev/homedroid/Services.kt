@@ -18,7 +18,6 @@ object Services {
     /** One process of a multi-service app, in its image's rootfs or in Alpine. */
     private fun serviceSpec(
         app: AppDef, svc: ServiceDef, apps: Apps, alpine: Alpine, p: Paths, storageDir: String?,
-        procEnv: Map<String, String>,
     ): Spec {
         val rootfs = svc.image?.let { apps.imageDir(app, it) } ?: alpine.root
         val image = svc.image?.let { ImageConfig.read(rootfs) }
@@ -36,14 +35,15 @@ object Services {
             path to guest
         }
         val usesStorage = svc.binds.any { it.first == "@storage" }
-        val command = alpine.command(
-            argv, env, binds,
+        val name = "${app.id}-${svc.name}"
+        val launch = alpine.daemon(
+            name, argv, env, binds,
             rootfs = rootfs,
             workdir = image?.workdir ?: "/root",
             baseEnv = image?.env ?: Alpine.BASE_ENV,
             sysvipc = svc.sysvipc,
         )
-        return Spec("${app.id}-${svc.name}", waitFor(storageDir.takeIf { usesStorage }, command), procEnv)
+        return Spec(name, waitFor(storageDir.takeIf { usesStorage }, launch.command), launch.env, pidFile = launch.pidFile)
     }
 
     fun enabled(ctx: Context, p: Paths, c: Config, skipAppIds: Set<String> = emptySet()): List<Spec> = buildList {
@@ -85,15 +85,15 @@ object Services {
         if (alpine.installed) {
             val deploys = Deploys(ctx, p)
             for (d in deploys.all()) deploys.spec(d, alpine)?.let(::add)
-            val procEnv = alpine.processEnv()
             val apps = Apps(ctx, p)
             for (app in apps.installed().filterNot { c.isDisabled(it.id) || it.id in skipAppIds }) {
                 val dir = app.storagePath?.let { c.storageDir(app) }
                 if (app.services.isEmpty()) {
                     val binds = if (dir != null) listOf(dir to app.storagePath!!) else emptyList()
-                    add(Spec(app.id, waitFor(dir, alpine.command(app.run, app.env, binds)), procEnv))
+                    val launch = alpine.daemon(app.id, app.run, app.env, binds)
+                    add(Spec(app.id, waitFor(dir, launch.command), launch.env, pidFile = launch.pidFile))
                 } else {
-                    for (svc in app.services) add(serviceSpec(app, svc, apps, alpine, p, dir, procEnv))
+                    for (svc in app.services) add(serviceSpec(app, svc, apps, alpine, p, dir))
                 }
             }
         }

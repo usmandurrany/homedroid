@@ -202,6 +202,11 @@
     <string name="settings_start_on_boot_body">Vuelve a iniciar el servidor cuando este teléfono se reinicie</string>
     <string name="settings_memory_logs">Guardar registros solo en memoria</string>
     <string name="settings_memory_logs_body">Reduce el desgaste del almacenamiento. Los registros de servicios, instalaciones, SSH y accesos web se pierden al reiniciar el servidor</string>
+    <string name="settings_root_mode">Modo root</string>
+    <string name="settings_root_mode_body">Solo teléfonos con root: ejecuta las apps en un chroot real en lugar de proot, con apps y almacenamiento más rápidos, enlaces duros reales y menos cierres en segundo plano. Las apps siguen ejecutándose con el usuario propio de Homedroid</string>
+    <string name="settings_root_mode_asking">Solicitando acceso root…</string>
+    <string name="settings_root_mode_on">Modo root activado. Las apps se reinician una vez para cambiar</string>
+    <string name="settings_root_mode_denied">No se concedió el acceso root. Permite Homedroid en tu gestor de root (Magisk, KernelSU o APatch) e inténtalo de nuevo</string>
     <string name="settings_services">Servicios y conexiones</string>
     <string name="settings_services_body">Los cambios reinician los servicios que estén en ejecución.</string>
     <string name="settings_ssh_port">Puerto SSH</string>

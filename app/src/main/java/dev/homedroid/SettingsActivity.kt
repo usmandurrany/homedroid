@@ -24,6 +24,7 @@ class SettingsActivity : MobileActivity() {
     private lateinit var standbyAfter: MobileUi.ListRow
     private lateinit var autostart: MobileUi.SwitchRow
     private lateinit var memoryLogs: MobileUi.SwitchRow
+    private lateinit var rootMode: MobileUi.SwitchRow
     private lateinit var ssh: MobileUi.SwitchRow
     private lateinit var sshPort: MobileUi.ListRow
     private lateinit var web: MobileUi.SwitchRow
@@ -105,6 +106,8 @@ class SettingsActivity : MobileActivity() {
             ServerService.applyLogStorage(this, it)
         }
         server.item(memoryLogs.view)
+        rootMode = design.switchRow(Icon.Cpu, getString(R.string.settings_root_mode), getString(R.string.settings_root_mode_body), cfg.rootMode) { setRootMode(it) }
+        server.item(rootMode.view)
 
         // Services & connections
         val services = design.group(page, getString(R.string.settings_services), getString(R.string.settings_services_body))
@@ -218,6 +221,7 @@ class SettingsActivity : MobileActivity() {
         standbyAfter.setValue(getString(R.string.settings_minutes_short, cfg.standbyMinutes))
         autostart.set(cfg.autostart, animate = false)
         memoryLogs.set(cfg.memoryOnlyLogs, animate = false)
+        rootMode.set(cfg.rootMode, animate = false)
         ssh.set(cfg.sshEnabled, animate = false)
         ssh.row.setSupporting(getString(R.string.settings_ssh_support, cfg.sshPort))
         sshPort.setValue(cfg.sshPort.toString())
@@ -333,6 +337,36 @@ class SettingsActivity : MobileActivity() {
             setPadding(design.dp(Space.MD), design.dp(Space.MD), design.dp(Space.MD), design.dp(Space.MD))
         }, design.lp(top = Space.SM))
         s.done(); s.show()
+    }
+
+    /**
+     * Root mode is saved only once su is granted (the root manager may prompt now). Daemons whose
+     * launch changes restart through a reconcile; the rest keep running.
+     */
+    private fun setRootMode(on: Boolean) {
+        if (!on) {
+            cfg.rootMode = false
+            applyServices()
+            return
+        }
+        rootMode.setEnabled(false)
+        design.snackbar(getString(R.string.settings_root_mode_asking))
+        Thread({
+            val granted = RootMode.probe()
+            if (granted) RootMode.allowBackground(packageName)
+            runOnUiThread {
+                if (isDestroyed) return@runOnUiThread
+                rootMode.setEnabled(true)
+                if (granted) {
+                    cfg.rootMode = true
+                    applyServices()
+                    design.snackbar(getString(R.string.settings_root_mode_on))
+                } else {
+                    design.snackbar(getString(R.string.settings_root_mode_denied))
+                }
+                bind()
+            }
+        }, "root-probe").apply { isDaemon = true; start() }
     }
 
     private fun applyServices() { if (ServerService.active) ServerService.reconcile(this) }

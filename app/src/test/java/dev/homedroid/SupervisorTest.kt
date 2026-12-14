@@ -85,6 +85,7 @@ class SupervisorTest {
         signals: MutableList<Pair<Int, Boolean>> = Collections.synchronizedList(mutableListOf()),
         logs: File = tmp.newFolder("logs-${created.size}"),
         persistLogs: Boolean = true,
+        pidFileGroup: (File) -> Int? = { null },
     ): Supervisor {
         val workdir = tmp.newFolder("work-${created.size}")
         return Supervisor(
@@ -99,6 +100,7 @@ class SupervisorTest {
                 // Return false so Process.destroy() / destroyForcibly() also executes in JVM tests.
                 false
             },
+            pidFileGroup = pidFileGroup,
             clockMs = { System.nanoTime() / 1_000_000L },
             graceMs = graceMs,
             killWaitMs = killWaitMs,
@@ -364,5 +366,24 @@ class SupervisorTest {
             "Expected no spurious InterruptedException log entry, got ${origDaemon.log.tail(20)}",
             origDaemon.log.tail(20).any { it == "! null" },
         )
+    }
+
+    @Test fun rootModeDaemonsAreStoppedThroughTheirPidFile() {
+        val pidFile = File(tmp.root, "root-alpha.pid").apply { writeText("777\n") }
+        val signals: MutableList<Pair<Int, Boolean>> = Collections.synchronizedList(mutableListOf())
+        // 777 is the group a stale copy (and then this run) recorded; the fake says it is alive.
+        val sv = newSupervisor(
+            listOf(helperSpec("alpha").copy(pidFile = pidFile)),
+            signals = signals,
+            pidFileGroup = { f -> if (f.exists()) 777 else null },
+        ).also { it.start() }
+        val pid = awaitReadyPid(daemon(sv, "alpha"))
+        assertTrue("the stale copy is killed before starting", signals.contains(777 to true))
+        assertFalse("the stale pidfile is removed", pidFile.exists())
+        signals.clear()
+        pidFile.writeText("777\n") // what hdroot writes for this run
+        sv.stop()
+        awaitDead(pid)
+        assertTrue("stop reaches the pidfile's group", signals.contains(777 to false))
     }
 }

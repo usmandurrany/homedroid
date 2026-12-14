@@ -200,6 +200,11 @@
     <string name="settings_start_on_boot_body">手機重新啟動後自動啟動伺服器</string>
     <string name="settings_memory_logs">僅在記憶體中保留記錄檔</string>
     <string name="settings_memory_logs_body">減少手機儲存空間的寫入。服務、安裝、SSH 與網頁存取記錄檔會在伺服器重新啟動後遺失</string>
+    <string name="settings_root_mode">Root 模式</string>
+    <string name="settings_root_mode_body">僅限已 root 的手機：以真正的 chroot 取代 proot 執行應用程式，讓應用程式與儲存空間更快、支援真正的硬連結，並減少在背景被終止。應用程式仍以 Homedroid 自己的使用者身分執行</string>
+    <string name="settings_root_mode_asking">正在要求 root 權限…</string>
+    <string name="settings_root_mode_on">Root 模式已開啟。應用程式會重新啟動一次以切換</string>
+    <string name="settings_root_mode_denied">未取得 root 權限。請在 root 管理工具（Magisk、KernelSU 或 APatch）中允許 Homedroid 後再試一次</string>
     <string name="settings_services">服務與連線</string>
     <string name="settings_services_body">變更會重新啟動正在執行的服務。</string>
     <string name="settings_ssh_port">SSH 連接埠</string>

@@ -63,6 +63,51 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         addAll(argv)
     }
 
+    /** How to start a long-running daemon: its command, environment and, in root mode, pidfile. */
+    data class Launch(val command: List<String>, val env: Map<String, String>, val pidFile: File? = null)
+
+    /**
+     * Like [command], for a supervised daemon named [name]. With root mode on and granted
+     * ([RootMode]), it runs in a real chroot through the hdroot launcher instead of proot: same
+     * rootfs, binds, environment and user, but no syscall tracing, real hard links and /proc, and
+     * removable storage without Android's FUSE layer. Otherwise it is exactly [command].
+     */
+    fun daemon(
+        name: String,
+        argv: List<String>,
+        env: Map<String, String> = emptyMap(),
+        binds: List<Pair<String, String>> = emptyList(),
+        rootfs: File = root,
+        workdir: String = "/root",
+        baseEnv: Map<String, String> = BASE_ENV,
+        sysvipc: Boolean = false,
+    ): Launch {
+        if (!RootMode.active(Config(ctx), paths, sysvipc)) {
+            return Launch(command(argv, env, binds, rootfs, workdir, baseEnv, sysvipc), processEnv())
+        }
+        val raw = RootMode.rawVolumes
+        val mounts = buildList {
+            for (bind in BINDS) add(bind to bind)
+            add(paths.home.path to "/mnt/homedroid")
+            // As in [command]: Android's userland for bionic programs (the MediaCodec FFmpeg).
+            if (rootfs == root) {
+                for (dir in ANDROID_DIRS) if (File(dir).exists()) add(dir to dir)
+                if (File(LINKER_CONFIG).canRead()) add(LINKER_CONFIG to LINKER_CONFIG)
+                add(paths.libDir.path to paths.libDir.path)
+            }
+            if (Storage.hasAccess(ctx)) for (v in Storage.volumes(ctx)) add(RootModeCore.rawPath(v.root.path, raw) to v.root.path)
+            for ((host, guest) in binds) add(RootModeCore.rawPath(host, raw) to guest)
+        }.filter { (host, guest) -> ':' !in host && ':' !in guest }
+        val (uid, gid, groups) = RootMode.identity()
+        val pidFile = File(RootMode.pidDir(paths), "$name.pid")
+        val inner = listOf("/usr/bin/env", "-i") + (baseEnv + env).map { (k, v) -> "$k=$v" } + argv
+        val args = RootModeCore.launcherArgs(
+            exe = RootMode.launcher(paths).path, rootfs = rootfs.path, workdir = workdir,
+            uid = uid, gid = gid, groups = groups, pidFile = pidFile.path, binds = mounts, argv = inner,
+        )
+        return Launch(RootMode.command(args), emptyMap(), pidFile)
+    }
+
     /** Environment for the proot process itself. */
     fun processEnv(): Map<String, String> = buildMap {
         put("PROOT_LOADER", paths.exe("proot-loader"))
