@@ -86,6 +86,8 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
             return Launch(command(argv, env, binds, rootfs, workdir, baseEnv, sysvipc), processEnv())
         }
         val raw = RootMode.rawVolumes
+        fun source(path: String) =
+            if (path.startsWith(RootDrivesCore.BASE + "/")) "/proc/1/root$path" else RootModeCore.rawPath(path, raw)
         val mounts = buildList {
             for (bind in BINDS) add(bind to bind)
             add(paths.home.path to "/mnt/homedroid")
@@ -95,8 +97,8 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
                 if (File(LINKER_CONFIG).canRead()) add(LINKER_CONFIG to LINKER_CONFIG)
                 add(paths.libDir.path to paths.libDir.path)
             }
-            if (Storage.hasAccess(ctx)) for (v in Storage.volumes(ctx)) add(RootModeCore.rawPath(v.root.path, raw) to v.root.path)
-            for ((host, guest) in binds) add(RootModeCore.rawPath(host, raw) to guest)
+            if (Storage.hasAccess(ctx)) for (v in Storage.volumes(ctx)) add(source(v.root.path) to v.root.path)
+            for ((host, guest) in binds) add(source(host) to guest)
         }.filter { (host, guest) -> ':' !in host && ':' !in guest }
         val (uid, gid, groups) = RootMode.identity()
         val pidFile = File(RootMode.pidDir(paths), "$name.pid")

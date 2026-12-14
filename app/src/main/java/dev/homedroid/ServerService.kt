@@ -310,7 +310,7 @@ class ServerService : Service() {
         refreshAlpine(paths, alpine)
         alpine.refreshShellRc()
         val cfg = Config(this)
-        if (cfg.rootMode) prepareRootMode()
+        if (cfg.rootMode) prepareRootMode(paths)
         val gated = syncDomainsAndGate(paths, alpine, cfg)
         val next = Supervisor(paths, Services.enabled(this, paths, cfg, skipAppIds = gated + PausedApps.snapshot()))
         if (stopping) return
@@ -325,9 +325,10 @@ class ServerService : Service() {
      * Root mode: checks su is still granted (it can be revoked in the root manager) before any
      * daemon starts, and keeps the phone from putting the app to sleep. Runs on the worker thread.
      */
-    private fun prepareRootMode() {
+    private fun prepareRootMode(paths: Paths) {
         if (RootMode.probe()) {
             RootMode.allowBackground(packageName)
+            RootDrives.refresh(this, Config(this), paths)
             Jobs.line("Root mode: apps run in a chroot (volumes without FUSE: ${RootMode.rawVolumes.size})")
         } else {
             Jobs.line("Root mode: root access is unavailable or was refused; apps run under proot")

@@ -58,6 +58,24 @@ class Config(ctx: Context) {
         get() = prefs.getBoolean("root_mode", false)
         set(v) = prefs.edit().putBoolean("root_mode", v).apply()
 
+    /** Root mode: stop charging at [rootChargeStop]% and resume at [rootChargeResume]% ([RootPowerCore]). */
+    var rootChargeLimit: Boolean
+        get() = prefs.getBoolean("root_charge_limit", false)
+        set(v) = prefs.edit().putBoolean("root_charge_limit", v).apply()
+
+    val rootChargeStop: Int get() = prefs.getInt("root_charge_stop", 80)
+    val rootChargeResume: Int get() = prefs.getInt("root_charge_resume", 75)
+
+    /** Root mode: cap CPU speeds while the battery is hot ([RootPowerCore]). */
+    var rootHeatControl: Boolean
+        get() = prefs.getBoolean("root_heat_control", false)
+        set(v) = prefs.edit().putBoolean("root_heat_control", v).apply()
+
+    /** Root mode: mount ext4 USB drives and offer them as storage ([RootDrives]). */
+    var rootDrives: Boolean
+        get() = prefs.getBoolean("root_drives", false)
+        set(v) = prefs.edit().putBoolean("root_drives", v).apply()
+
     var wolEnabled: Boolean
         get() = prefs.getBoolean("wol", false)
         set(v) = prefs.edit().putBoolean("wol", v).apply()

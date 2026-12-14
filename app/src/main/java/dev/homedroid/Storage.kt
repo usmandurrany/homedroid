@@ -60,7 +60,7 @@ object Storage {
             val appDirOnly = Build.VERSION.SDK_INT < 30 && !c.primary
             if (appDirOnly && appDir == null) return@mapNotNull null
             Volume(StorageCore.label(c.description, c.usb), c.root, c.removable, appDir, appDirOnly)
-        }
+        } + RootDrives.volumes(ctx)
     }
 
     fun hasAccess(ctx: Context): Boolean =
@@ -90,7 +90,7 @@ object Storage {
         else File(volume.root, "Homedroid/${app.storageFolder}")
 
     /** Whether using [volume] needs [requestAccess] first. */
-    fun needsAccess(volume: Volume) = !volume.appDirOnly
+    fun needsAccess(volume: Volume) = !volume.appDirOnly && !volume.root.path.startsWith(RootDrivesCore.BASE + "/")
 
     const val REQUEST_CODE = 42
 }

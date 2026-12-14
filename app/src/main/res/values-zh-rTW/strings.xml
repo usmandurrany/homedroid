@@ -205,6 +205,17 @@
     <string name="settings_root_mode_asking">正在要求 root 權限…</string>
     <string name="settings_root_mode_on">Root 模式已開啟。應用程式會重新啟動一次以切換</string>
     <string name="settings_root_mode_denied">未取得 root 權限。請在 root 管理工具（Magisk、KernelSU 或 APatch）中允許 Homedroid 後再試一次</string>
+    <string name="settings_root_charge">充電上限（root）</string>
+    <string name="settings_root_charge_body">充到 %1$d%% 停止充電，降到 %2$d%% 再繼續，讓一直插著電的手機保持電池健康。需要 Root 模式</string>
+    <string name="settings_root_heat">溫度控制（root）</string>
+    <string name="settings_root_heat_body">電池高於 %2$d °C 時將 CPU 降到 %1$d%%，降到 %3$d °C 後恢復全速。需要 Root 模式</string>
+    <string name="settings_root_drives">掛載 ext4 USB 磁碟（root）</string>
+    <string name="settings_root_drives_body">Android 只會掛載 FAT 與 exFAT 磁碟。這個選項也會掛載 ext4 磁碟，讓 Sonarr 和 Radarr 以硬連結匯入而不必複製。需要 Root 模式</string>
+    <string name="storage_ext4_drive">USB 磁碟（ext4）</string>
+    <string name="storage_ext4_drive_named">%1$s（ext4）</string>
+    <plurals name="settings_root_drives_found">
+        <item quantity="other">已掛載 %1$d 個 ext4 磁碟</item>
+    </plurals>
     <string name="settings_services">服務與連線</string>
     <string name="settings_services_body">變更會重新啟動正在執行的服務。</string>
     <string name="settings_ssh_port">SSH 連接埠</string>

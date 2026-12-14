@@ -207,6 +207,18 @@
     <string name="settings_root_mode_asking">Asking for root access…</string>
     <string name="settings_root_mode_on">Root mode is on. Apps restart once to switch over</string>
     <string name="settings_root_mode_denied">Root access was not granted. Allow Homedroid in your root manager (Magisk, KernelSU or APatch) and try again</string>
+    <string name="settings_root_charge">Charge limit (root)</string>
+    <string name="settings_root_charge_body">Stops charging at %1$d%% and resumes at %2$d%%, so a phone that stays plugged in keeps a healthy battery. Needs root mode</string>
+    <string name="settings_root_heat">Heat control (root)</string>
+    <string name="settings_root_heat_body">Slows the CPU to %1$d%% while the battery is above %2$d °C and restores full speed at %3$d °C. Needs root mode</string>
+    <string name="settings_root_drives">Mount ext4 USB drives (root)</string>
+    <string name="settings_root_drives_body">Android only mounts FAT and exFAT drives. This mounts ext4 drives too, so Sonarr and Radarr can import with hard links instead of copies. Needs root mode</string>
+    <string name="storage_ext4_drive">USB drive (ext4)</string>
+    <string name="storage_ext4_drive_named">%1$s (ext4)</string>
+    <plurals name="settings_root_drives_found">
+        <item quantity="one">Mounted %1$d ext4 drive</item>
+        <item quantity="other">Mounted %1$d ext4 drives</item>
+    </plurals>
     <string name="settings_services">Services &amp; connections</string>
     <string name="settings_services_body">Changes restart services that are running.</string>
     <string name="settings_ssh_port">SSH port</string>

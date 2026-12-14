@@ -216,6 +216,22 @@
     <string name="settings_root_mode_asking">جارٍ طلب صلاحية الروت…</string>
     <string name="settings_root_mode_on">وضع الروت مفعّل. تُعاد تشغيل التطبيقات مرة واحدة للانتقال</string>
     <string name="settings_root_mode_denied">لم تُمنح صلاحية الروت. اسمح لـ Homedroid في مدير الروت لديك (Magisk أو KernelSU أو APatch) ثم حاول مجددًا</string>
+    <string name="settings_root_charge">حد الشحن (روت)</string>
+    <string name="settings_root_charge_body">يوقف الشحن عند %1$d%% ويستأنفه عند %2$d%%، ليحافظ الهاتف الموصول دائمًا على بطارية سليمة. يتطلب وضع الروت</string>
+    <string name="settings_root_heat">التحكم في الحرارة (روت)</string>
+    <string name="settings_root_heat_body">يخفّض سرعة المعالج إلى %1$d%% ما دامت البطارية فوق %2$d °C ويعيد السرعة الكاملة عند %3$d °C. يتطلب وضع الروت</string>
+    <string name="settings_root_drives">تركيب وحدات USB بنظام ext4 (روت)</string>
+    <string name="settings_root_drives_body">لا يركّب Android إلا وحدات FAT وexFAT. يركّب هذا الخيار وحدات ext4 أيضًا، ليستورد Sonarr وRadarr بروابط صلبة بدلًا من النسخ. يتطلب وضع الروت</string>
+    <string name="storage_ext4_drive">وحدة USB ‏(ext4)</string>
+    <string name="storage_ext4_drive_named">%1$s ‏(ext4)</string>
+    <plurals name="settings_root_drives_found">
+        <item quantity="zero">عدد وحدات ext4 المركّبة: %1$d</item>
+        <item quantity="one">عدد وحدات ext4 المركّبة: %1$d</item>
+        <item quantity="two">عدد وحدات ext4 المركّبة: %1$d</item>
+        <item quantity="few">عدد وحدات ext4 المركّبة: %1$d</item>
+        <item quantity="many">عدد وحدات ext4 المركّبة: %1$d</item>
+        <item quantity="other">عدد وحدات ext4 المركّبة: %1$d</item>
+    </plurals>
     <string name="settings_services">الخدمات والاتصالات</string>
     <string name="settings_services_body">التغييرات تعيد تشغيل الخدمات العاملة.</string>
     <string name="settings_ssh_port">منفذ SSH</string>

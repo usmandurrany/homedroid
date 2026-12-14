@@ -74,11 +74,16 @@ object RootModeCore {
         binds: List<Pair<String, String>>,
         argv: List<String>,
         oom: Int = DAEMON_OOM_SCORE,
+        caps: List<String> = emptyList(),
     ): List<String> = buildList {
         add(exe)
         addAll(listOf("--root", rootfs, "--workdir", workdir, "--uid", "$uid", "--gid", "$gid"))
         if (groups.isNotEmpty()) addAll(listOf("--groups", groups.joinToString(",")))
         addAll(listOf("--pidfile", pidFile, "--oom", "$oom"))
+        if (caps.isNotEmpty()) {
+            require(caps.all { it in LAUNCHER_CAPS }) { "unknown capability in $caps" }
+            addAll(listOf("--caps", caps.joinToString(",")))
+        }
         for ((host, guest) in binds) {
             require(':' !in host && ':' !in guest) { "bind paths can't contain ':' ($host:$guest)" }
             addAll(listOf("--bind", if (host == guest) host else "$host:$guest"))
@@ -114,6 +119,9 @@ object RootModeCore {
      */
     fun pidStillOwnsFile(processStartMs: Long, fileWrittenMs: Long, slackMs: Long = 2_000): Boolean =
         processStartMs <= fileWrittenMs + slackMs
+
+    /** Capabilities hdroot can keep for a daemon (see --caps in hdroot.c). */
+    val LAUNCHER_CAPS = setOf("dac_override", "net_admin", "net_raw", "net_bind_service", "sys_nice")
 
     private const val SAFE = "@%+=:,./-_"
     private val VOLUME = Regex("""[A-Za-z0-9][A-Za-z0-9_-]{0,63}""")

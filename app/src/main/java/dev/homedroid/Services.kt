@@ -79,6 +79,7 @@ object Services {
             )
         )
         if (c.tailscaleEnabled) add(Tailscale(p, c).spec())
+        RootMode.powerSpec(c, p)?.let { add(it) }
         // llama.cpp is built for Android itself (LlamaRuntime), so it needs no Alpine.
         Ai.spec(ctx)?.let(::add)
         val alpine = Alpine(ctx, p)

@@ -198,6 +198,19 @@
     <string name="settings_root_mode_asking">Pedindo acesso root…</string>
     <string name="settings_root_mode_on">Modo root ativado. Os apps reiniciam uma vez para trocar</string>
     <string name="settings_root_mode_denied">O acesso root não foi concedido. Permita o Homedroid no seu gerenciador de root (Magisk, KernelSU ou APatch) e tente de novo</string>
+    <string name="settings_root_charge">Limite de carga (root)</string>
+    <string name="settings_root_charge_body">Para de carregar em %1$d%% e volta em %2$d%%, para que um celular sempre na tomada mantenha a bateria saudável. Requer o modo root</string>
+    <string name="settings_root_heat">Controle de calor (root)</string>
+    <string name="settings_root_heat_body">Reduz a CPU para %1$d%% enquanto a bateria passa de %2$d °C e volta à velocidade total em %3$d °C. Requer o modo root</string>
+    <string name="settings_root_drives">Montar pendrives e HDs USB ext4 (root)</string>
+    <string name="settings_root_drives_body">O Android só monta unidades FAT e exFAT. Esta opção monta também unidades ext4, para o Sonarr e o Radarr importarem com hard links em vez de cópias. Requer o modo root</string>
+    <string name="storage_ext4_drive">Unidade USB (ext4)</string>
+    <string name="storage_ext4_drive_named">%1$s (ext4)</string>
+    <plurals name="settings_root_drives_found">
+        <item quantity="one">%1$d unidade ext4 montada</item>
+        <item quantity="many">%1$d unidades ext4 montadas</item>
+        <item quantity="other">%1$d unidades ext4 montadas</item>
+    </plurals>
     <string name="settings_services">Serviços e conexões</string>
     <string name="settings_services_body">As mudanças reiniciam os serviços em execução.</string>
     <string name="settings_ssh_port">Porta SSH</string>

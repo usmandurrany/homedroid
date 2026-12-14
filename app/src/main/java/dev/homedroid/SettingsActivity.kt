@@ -25,6 +25,11 @@ class SettingsActivity : MobileActivity() {
     private lateinit var autostart: MobileUi.SwitchRow
     private lateinit var memoryLogs: MobileUi.SwitchRow
     private lateinit var rootMode: MobileUi.SwitchRow
+    private lateinit var rootCharge: MobileUi.SwitchRow
+    private lateinit var rootHeat: MobileUi.SwitchRow
+    private lateinit var rootDrives: MobileUi.SwitchRow
+    /** The heat-control thresholds shown in Settings ([RootPowerCore.Settings] defaults). */
+    private val HEAT = RootPowerCore.Settings(charge = false, heat = true)
     private lateinit var ssh: MobileUi.SwitchRow
     private lateinit var sshPort: MobileUi.ListRow
     private lateinit var web: MobileUi.SwitchRow
@@ -108,6 +113,31 @@ class SettingsActivity : MobileActivity() {
         server.item(memoryLogs.view)
         rootMode = design.switchRow(Icon.Cpu, getString(R.string.settings_root_mode), getString(R.string.settings_root_mode_body), cfg.rootMode) { setRootMode(it) }
         server.item(rootMode.view)
+        rootCharge = design.switchRow(Icon.Cpu, getString(R.string.settings_root_charge), getString(R.string.settings_root_charge_body, cfg.rootChargeStop, cfg.rootChargeResume), cfg.rootChargeLimit) {
+            cfg.rootChargeLimit = it
+            applyServices()
+        }
+        server.item(rootCharge.view)
+        rootHeat = design.switchRow(Icon.Cpu, getString(R.string.settings_root_heat), getString(R.string.settings_root_heat_body, HEAT.capPercent, HEAT.hot, HEAT.cool), cfg.rootHeatControl) {
+            cfg.rootHeatControl = it
+            applyServices()
+        }
+        server.item(rootHeat.view)
+        rootDrives = design.switchRow(Icon.Cpu, getString(R.string.settings_root_drives), getString(R.string.settings_root_drives_body), cfg.rootDrives) { on ->
+            cfg.rootDrives = on
+            rootDrives.setEnabled(false)
+            val paths = Paths(this)
+            Thread({
+                if (on) RootDrives.refresh(this, cfg, paths) else RootDrives.unmountAll(paths)
+                runOnUiThread {
+                    if (isDestroyed) return@runOnUiThread
+                    rootDrives.setEnabled(cfg.rootMode)
+                    if (on) design.snackbar(resources.getQuantityString(R.plurals.settings_root_drives_found, RootDrives.drives.size, RootDrives.drives.size))
+                    applyServices()
+                }
+            }, "root-drives").apply { isDaemon = true; start() }
+        }
+        server.item(rootDrives.view)
 
         // Services & connections
         val services = design.group(page, getString(R.string.settings_services), getString(R.string.settings_services_body))
@@ -222,6 +252,13 @@ class SettingsActivity : MobileActivity() {
         autostart.set(cfg.autostart, animate = false)
         memoryLogs.set(cfg.memoryOnlyLogs, animate = false)
         rootMode.set(cfg.rootMode, animate = false)
+        rootCharge.set(cfg.rootChargeLimit, animate = false)
+        rootHeat.set(cfg.rootHeatControl, animate = false)
+        // Both need root mode; their saved choice is kept for when it comes back on.
+        rootCharge.setEnabled(cfg.rootMode)
+        rootHeat.setEnabled(cfg.rootMode)
+        rootDrives.set(cfg.rootDrives, animate = false)
+        rootDrives.setEnabled(cfg.rootMode)
         ssh.set(cfg.sshEnabled, animate = false)
         ssh.row.setSupporting(getString(R.string.settings_ssh_support, cfg.sshPort))
         sshPort.setValue(cfg.sshPort.toString())

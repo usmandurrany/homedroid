@@ -11,11 +11,14 @@
  *   3. set the OOM score, start a new session (so the app can signal the whole process group),
  *      and write that group's id to --pidfile;
  *   4. chroot, chdir, set PR_SET_NO_NEW_PRIVS, drop to --uid/--gid/--groups (all capabilities
- *      go with root), then exec the command after "--".
+ *      go with root, except any named by --caps, which stay as ambient capabilities so the
+ *      daemon keeps exactly those), then exec the command after "--".
  *
  * Usage:
  *   hdroot --root DIR --uid N --gid N [--groups N,N,...] [--workdir DIR] [--pidfile FILE]
- *          [--oom N] [--bind SRC:DST]... -- PROGRAM [ARG]...
+ *          [--oom N] [--caps NAME,...] [--bind SRC:DST]... -- PROGRAM [ARG]...
+ *
+ * --caps takes dac_override, net_admin, net_raw, net_bind_service and sys_nice.
  *
  * DST is a path inside DIR. A bind whose SRC is missing is skipped with a warning; a DST that
  * passes through a symlink inside the rootfs is refused, so an image can't point a root-owned
@@ -38,6 +41,8 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <linux/capability.h>
+#include <sys/syscall.h>
 
 #define MAX_BINDS 128
 #define MAX_GROUPS 64
@@ -148,6 +153,35 @@ static void bind(const char *root, const char *spec) {
     }
 }
 
+/* Capability numbers for the names --caps accepts; 0 for an unknown name. */
+static unsigned long long cap_bit(const char *name) {
+    static const struct { const char *name; int cap; } known[] = {
+        {"dac_override", CAP_DAC_OVERRIDE},
+        {"net_admin", CAP_NET_ADMIN},
+        {"net_raw", CAP_NET_RAW},
+        {"net_bind_service", CAP_NET_BIND_SERVICE},
+        {"sys_nice", CAP_SYS_NICE},
+    };
+    for (size_t k = 0; k < sizeof known / sizeof known[0]; k++)
+        if (strcmp(name, known[k].name) == 0) return 1ULL << known[k].cap;
+    return 0;
+}
+
+/* Keeps exactly [mask] after the switch to a non-root user: permitted, effective, inheritable and ambient. */
+static void keep_caps(unsigned long long mask) {
+    struct __user_cap_header_struct hdr = {_LINUX_CAPABILITY_VERSION_3, 0};
+    struct __user_cap_data_struct data[2];
+    memset(data, 0, sizeof data);
+    for (int w = 0; w < 2; w++) {
+        __u32 bits = (__u32)(mask >> (32 * w));
+        data[w].permitted = data[w].effective = data[w].inheritable = bits;
+    }
+    if (syscall(SYS_capset, &hdr, data) != 0) die("capset");
+    for (int cap = 0; cap < 64; cap++)
+        if ((mask >> cap) & 1ULL)
+            if (prctl(PR_CAP_AMBIENT, PR_CAP_AMBIENT_RAISE, cap, 0, 0) != 0) die("ambient capability");
+}
+
 static void write_file(const char *path, const char *text) {
     int fd = open(path, O_WRONLY | O_CLOEXEC);
     if (fd < 0) return;
@@ -160,6 +194,8 @@ int main(int argc, char **argv) {
     const char *binds[MAX_BINDS];
     int nbinds = 0;
     long uid = -1, gid = -1, oom = 0;
+    unsigned long long caps = 0;
+    const char *capnames = NULL;
     int have_oom = 0, i;
 
     for (i = 1; i < argc; i++) {
@@ -174,6 +210,7 @@ int main(int argc, char **argv) {
         else if (strcmp(a, "--gid") == 0) gid = number(v, a);
         else if (strcmp(a, "--groups") == 0) groups = v;
         else if (strcmp(a, "--oom") == 0) { oom = number(v, a); have_oom = 1; }
+        else if (strcmp(a, "--caps") == 0) capnames = v;
         else if (strcmp(a, "--bind") == 0) {
             if (nbinds == MAX_BINDS) usage("too many binds");
             binds[nbinds++] = v;
@@ -195,6 +232,20 @@ int main(int argc, char **argv) {
         for (char *t = strtok_r(buf, ",", &save); t; t = strtok_r(NULL, ",", &save)) {
             if (ng == MAX_GROUPS) usage("too many groups");
             gl[ng++] = (gid_t)number(t, "--groups");
+        }
+    }
+
+    if (capnames && *capnames) {
+        char buf[256];
+        char *save = NULL;
+        snprintf(buf, sizeof buf, "%s", capnames);
+        for (char *t = strtok_r(buf, ",", &save); t; t = strtok_r(NULL, ",", &save)) {
+            unsigned long long bit = cap_bit(t);
+            if (!bit) {
+                fprintf(stderr, "hdroot: unknown capability %s\n", t);
+                return 125;
+            }
+            caps |= bit;
         }
     }
 
@@ -240,9 +291,11 @@ int main(int argc, char **argv) {
     if (chroot(root) != 0) die("chroot");
     if (chdir(workdir) != 0 && chdir("/") != 0) die("chdir");
     if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0) die("no_new_privs");
+    if (caps && prctl(PR_SET_KEEPCAPS, 1, 0, 0, 0) != 0) die("keepcaps");
     if (setgroups((size_t)ng, gl) != 0) die("setgroups");
     if (setresgid((gid_t)gid, (gid_t)gid, (gid_t)gid) != 0) die("setgid");
     if (setresuid((uid_t)uid, (uid_t)uid, (uid_t)uid) != 0) die("setuid");
+    if (caps) keep_caps(caps);
     if (getuid() == 0 || geteuid() == 0) {
         fprintf(stderr, "hdroot: still root after dropping privileges\n");
         return 126;

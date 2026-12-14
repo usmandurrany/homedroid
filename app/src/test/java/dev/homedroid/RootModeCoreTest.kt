@@ -122,4 +122,14 @@ class RootModeCoreTest {
         assertTrue(RootModeCore.pidStillOwnsFile(processStartMs = 11_000, fileWrittenMs = 10_050))
         assertFalse(RootModeCore.pidStillOwnsFile(processStartMs = 60_000, fileWrittenMs = 10_050))
     }
+
+    @Test fun passesCapabilitiesThrough() {
+        val args = RootModeCore.launcherArgs("/x", "/", "/", 1, 1, emptyList(), "/p", emptyList(), listOf("/system/bin/sh"), caps = listOf("dac_override"))
+        assertEquals(listOf("--caps", "dac_override"), args.subList(args.indexOf("--caps"), args.indexOf("--caps") + 2))
+        assertFalse("no flag without caps", RootModeCore.launcherArgs("/x", "/", "/", 1, 1, emptyList(), "/p", emptyList(), listOf("/bin/true")).contains("--caps"))
+    }
+
+    @Test(expected = IllegalArgumentException::class) fun refusesUnknownCapabilities() {
+        RootModeCore.launcherArgs("/x", "/", "/", 1, 1, emptyList(), "/p", emptyList(), listOf("/bin/true"), caps = listOf("sys_admin"))
+    }
 }

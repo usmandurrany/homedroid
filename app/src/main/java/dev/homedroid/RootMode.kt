@@ -77,6 +77,20 @@ object RootMode {
         -1
     }
 
+    /** Runs [argv] as root and returns its output ("" if that wasn't possible). */
+    fun capture(argv: List<String>, timeoutMs: Long = 60_000): String = try {
+        val p = ProcessBuilder(RootModeCore.suCommand(argv, su)).redirectErrorStream(true).start()
+        p.outputStream.close()
+        val out = StringBuilder()
+        val reader = Thread { runCatching { p.inputStream.bufferedReader().forEachLine { synchronized(out) { out.appendLine(it) } } } }
+            .apply { isDaemon = true; start() }
+        if (!p.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) p.destroyForcibly()
+        reader.join(1000)
+        synchronized(out) { out.toString() }
+    } catch (_: Exception) {
+        ""
+    }
+
     /**
      * Exempts the app from Doze and battery optimisation from the root side, so the phone can't
      * quietly put the server to sleep. Same effect as the "Allow background" setting, done for
@@ -109,6 +123,33 @@ object RootMode {
         val startedMs = ticks * 1000 / hz
         val writtenMs = pidFile.lastModified() - (System.currentTimeMillis() - SystemClock.elapsedRealtime())
         return pid.takeIf { RootModeCore.pidStillOwnsFile(startedMs, writtenMs) }
+    }
+
+    /**
+     * The charge-limit and heat-control daemon ([RootPowerCore]), or null when neither is on or
+     * root mode isn't active. It runs through hdroot as the app's user with only
+     * CAP_DAC_OVERRIDE, so Homedroid can stop it like any other daemon, and it puts charging
+     * and CPU speeds back as it exits.
+     */
+    fun powerSpec(cfg: Config, paths: Paths): Spec? {
+        if (!active(cfg, paths) || !(cfg.rootChargeLimit || cfg.rootHeatControl)) return null
+        val settings = runCatching {
+            RootPowerCore.Settings(
+                charge = cfg.rootChargeLimit, stop = cfg.rootChargeStop, resume = cfg.rootChargeResume,
+                heat = cfg.rootHeatControl,
+            )
+        }.getOrElse { RootPowerCore.Settings(charge = cfg.rootChargeLimit, heat = cfg.rootHeatControl) }
+        val script = File(pidDir(paths), "power.sh")
+        val text = RootPowerCore.script(settings)
+        if (!script.isFile || script.readText() != text) script.writeText(text)
+        val (uid, gid, groups) = identity()
+        val pidFile = File(pidDir(paths), "power.pid")
+        val args = RootModeCore.launcherArgs(
+            exe = launcher(paths).path, rootfs = "/", workdir = "/", uid = uid, gid = gid, groups = groups,
+            pidFile = pidFile.path, binds = emptyList(), argv = listOf("/system/bin/sh", script.path),
+            caps = listOf("dac_override"),
+        )
+        return Spec("root-power", command(args), emptyMap(), pidFile = pidFile)
     }
 
     private const val RAW = RootModeCore.RAW_VOLUMES

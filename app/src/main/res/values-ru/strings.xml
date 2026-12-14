@@ -211,6 +211,20 @@
     <string name="settings_root_mode_asking">Запрашиваем доступ root…</string>
     <string name="settings_root_mode_on">Режим root включён. Приложения один раз перезапустятся</string>
     <string name="settings_root_mode_denied">Доступ root не предоставлен. Разрешите Homedroid в менеджере root (Magisk, KernelSU или APatch) и попробуйте снова</string>
+    <string name="settings_root_charge">Ограничение заряда (root)</string>
+    <string name="settings_root_charge_body">Прекращает зарядку на %1$d%% и возобновляет на %2$d%%, чтобы у постоянно подключённого телефона батарея оставалась в хорошем состоянии. Нужен режим root</string>
+    <string name="settings_root_heat">Контроль нагрева (root)</string>
+    <string name="settings_root_heat_body">Снижает частоту CPU до %1$d%%, пока батарея горячее %2$d °C, и возвращает полную скорость при %3$d °C. Нужен режим root</string>
+    <string name="settings_root_drives">Подключать USB-диски ext4 (root)</string>
+    <string name="settings_root_drives_body">Android подключает только диски FAT и exFAT. Эта опция подключает и диски ext4, чтобы Sonarr и Radarr импортировали файлы жёсткими ссылками, а не копиями. Нужен режим root</string>
+    <string name="storage_ext4_drive">USB-диск (ext4)</string>
+    <string name="storage_ext4_drive_named">%1$s (ext4)</string>
+    <plurals name="settings_root_drives_found">
+        <item quantity="one">Подключён %1$d диск ext4</item>
+        <item quantity="few">Подключено %1$d диска ext4</item>
+        <item quantity="many">Подключено %1$d дисков ext4</item>
+        <item quantity="other">Подключено %1$d диска ext4</item>
+    </plurals>
     <string name="settings_services">Службы и подключения</string>
     <string name="settings_services_body">Изменения перезапускают работающие службы.</string>
     <string name="settings_ssh_port">Порт SSH</string>
