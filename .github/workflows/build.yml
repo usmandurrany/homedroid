@@ -82,6 +82,9 @@ jobs:
             ~/go/pkg/mod
           key: native-${{ hashFiles('native/*.sh', 'native/go-security-deps.txt', 'native/sshd/go.sum') }}
 
+      - name: Install shader compiler
+        if: steps.native.outputs.cache-hit != 'true'
+        run: sudo apt-get update -qq && sudo apt-get install -y glslang-tools > /dev/null
       - name: Build native binaries
         if: steps.native.outputs.cache-hit != 'true'
         run: native/build-all.sh $ABIS
