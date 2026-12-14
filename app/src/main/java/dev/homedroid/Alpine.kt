@@ -384,11 +384,7 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
         }
     }
 
-    /**
-     * Jellyfin can't drive MediaCodec, but it can drive V4L2 encoders. The shim takes their
-     * place: commands naming a *_v4l2m2m encoder run Android's FFmpeg with the matching
-     * *_mediacodec encoder, and everything else runs Alpine's jellyfin-ffmpeg.
-     */
+    /** Writes the ffmpeg shim Jellyfin runs; see [FfmpegShim]. */
     private fun writeFfmpegShim() {
         val shim = File(root, FFMPEG_SHIM.removePrefix("/"))
         shim.parentFile!!.mkdirs()
@@ -401,28 +397,19 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
             it.delete()
             Os.symlink("/usr/lib/jellyfin-ffmpeg/ffprobe", it.path)
         }
+        // Hardware-decoding test results hold for one Android FFmpeg build on one OS build.
+        val ffmpeg = File(paths.exe("ffmpeg"))
+        val stamp = Integer.toHexString("${android.os.Build.FINGERPRINT}|${ffmpeg.length()}|${ffmpeg.lastModified()}".hashCode())
+        File(root, MEDIACODEC_CACHE.removePrefix("/")).listFiles()?.forEach { if (it.name != stamp) it.deleteRecursively() }
         shim.writeText(
-            """
-            |#!/bin/sh
-            |# Written by Homedroid on every start; edits are overwritten.
-            |case " ${'$'}* " in
-            |*_v4l2m2m*) ;;
-            |*) exec /usr/lib/jellyfin-ffmpeg/ffmpeg "${'$'}@" ;;
-            |esac
-            |for arg do
-            |	shift
-            |	case ${'$'}arg in
-            |	h264_v4l2m2m) arg=h264_mediacodec ;;
-            |	hevc_v4l2m2m) arg=hevc_mediacodec ;;
-            |	libfdk_aac) arg=aac ;;
-            |	esac
-            |	set -- "${'$'}@" "${'$'}arg"
-            |done
-            |exec env -i ANDROID_ROOT=/system ANDROID_DATA=/data \
-            |	ANDROID_ART_ROOT=/apex/com.android.art ANDROID_I18N_ROOT=/apex/com.android.i18n \
-            |	ANDROID_TZDATA_ROOT=/apex/com.android.tzdata PATH=/system/bin \
-            |	${link.path.removePrefix(root.path)} "${'$'}@"
-            |""".trimMargin()
+            FfmpegShim.script(
+                jellyfinFfmpeg = "/usr/lib/jellyfin-ffmpeg/ffmpeg",
+                ffprobe = "/usr/lib/jellyfin-ffmpeg/ffprobe",
+                androidFfmpeg = link.path.removePrefix(root.path),
+                cacheDir = MEDIACODEC_CACHE,
+                stamp = stamp,
+                disableFile = NO_HW_DECODE,
+            )
         )
         shim.setExecutable(true, false)
     }
@@ -498,6 +485,12 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
 
         /** Path of the FFmpeg shim inside Alpine; see [writeFfmpegShim]. */
         const val FFMPEG_SHIM = "/usr/local/lib/homedroid/ffmpeg"
+
+        /** Inside Alpine: the shim's cached hardware-decoding test results ([FfmpegShim]). */
+        const val MEDIACODEC_CACHE = "/var/cache/homedroid/mediacodec"
+
+        /** Inside Alpine: while this file exists, the shim decodes in software ([FfmpegShim]). */
+        const val NO_HW_DECODE = "/etc/homedroid/no-hw-decode"
         const val MEDIA_STACK = "/usr/local/lib/homedroid/media-stack"
         const val AUDIOBOOKSHELF_BOOTSTRAP = "audiobookshelf-bootstrap.cjs"
 
