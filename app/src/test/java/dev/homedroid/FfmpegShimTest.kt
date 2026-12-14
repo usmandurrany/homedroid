@@ -18,6 +18,8 @@ class FfmpegShimTest {
     private lateinit var probeOut: File
     private lateinit var failFlag: File
     private lateinit var disable: File
+    private lateinit var noGpu: File
+    private lateinit var vkFail: File
     private lateinit var cache: File
     private lateinit var shim: File
 
@@ -27,13 +29,17 @@ class FfmpegShimTest {
         probeOut = File(dir, "probe.txt")
         failFlag = File(dir, "decode-fails")
         disable = File(dir, "no-hw-decode")
+        noGpu = File(dir, "no-gpu-filters")
+        vkFail = File(dir, "vulkan-fails")
         cache = File(dir, "cache")
         fake("jellyfin-ffmpeg", "printf 'JF' >>${log.path}; for a do printf '|%s' \"\$a\" >>${log.path}; done; echo >>${log.path}")
         fake("ffprobe", "cat ${probeOut.path} 2>/dev/null")
         fake(
             "android-ffmpeg",
             "printf 'AF' >>${log.path}; for a do printf '|%s' \"\$a\" >>${log.path}; done; echo >>${log.path}\n" +
-                "case \" \$* \" in *' -f null '*) [ -e ${failFlag.path} ] && exit 1 ;; esac\nexit 0",
+                "case \" \$* \" in\n" +
+                "*' -init_hw_device '*' -f null '*) [ -e ${vkFail.path} ] && exit 1 ;;\n" +
+                "*' -f null '*) [ -e ${failFlag.path} ] && exit 1 ;;\nesac\nexit 0",
         )
         shim = File(dir, "ffmpeg").apply {
             writeText(
@@ -44,6 +50,7 @@ class FfmpegShimTest {
                     cacheDir = cache.path,
                     stamp = "abc123",
                     disableFile = disable.path,
+                    noGpuFile = noGpu.path,
                 )
             )
             setExecutable(true)
@@ -134,5 +141,64 @@ class FfmpegShimTest {
         assertEquals("h264_mediacodec", FfmpegShim.DECODERS["h264"])
         assertEquals("mpeg2_mediacodec", FfmpegShim.DECODERS["mpeg2video"])
         assertTrue(FfmpegShim.DECODERS.values.all { it.endsWith("_mediacodec") })
+    }
+
+    // Jellyfin's V4L2 chain: GetOverwriteColorPropertiesParam, GetSwScaleFilter (V4L2 rounding), format.
+    private val scale = "trunc(min(max(iw\\,ih*a)\\,min(1280\\,720*a))/64)*64:trunc(min(max(iw/a\\,ih)\\,min(1280/a\\,720))/2)*2"
+    private val jfVf = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709,scale=$scale,format=yuv420p"
+    private val gpuVf = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709," +
+        "format=yuv420p,hwupload,scale_vulkan=w=${scale.substringBefore(':')}:h=${scale.substringAfter(':')}:format=yuv420p,hwdownload,format=yuv420p," +
+        "format=yuv420p"
+
+    @Test fun jellyfinScaleMovesToTheGpuAfterAPassingTest() {
+        probe("h264", "High")
+        val (_, out) = run("-i", "in.mkv", "-vf", jfVf, "-c:v", "h264_v4l2m2m", "out.ts")
+        val c = calls()
+        assertEquals(3, c.size)
+        assertTrue("vulkan test", c[1].contains("|-init_hw_device|vulkan=vk|-filter_hw_device|vk|-c:v|h264_mediacodec|-i|in.mkv|-frames:v|4|-vf|$gpuVf|-f|null|-"))
+        assertEquals(
+            "AF|-init_hw_device|vulkan=vk|-filter_hw_device|vk|-c:v|h264_mediacodec|-i|in.mkv|-vf|$gpuVf|-c:v|h264_mediacodec|out.ts",
+            c[2],
+        )
+        assertTrue(out.contains("scaling on the GPU with Vulkan"))
+        assertTrue(File(cache, "abc123/vulkan-scale-yuv420p.ok").exists())
+    }
+
+    @Test fun gpuScalingWorksWithHardwareDecodingOff() {
+        probe("h264")
+        disable.createNewFile()
+        run("-i", "in.mkv", "-vf", jfVf, "-c:v", "h264_v4l2m2m", "out.ts")
+        assertEquals("AF|-init_hw_device|vulkan=vk|-filter_hw_device|vk|-i|in.mkv|-vf|$gpuVf|-c:v|h264_mediacodec|out.ts", calls().last())
+    }
+
+    @Test fun failedVulkanTestKeepsCpuScalingAndIsRemembered() {
+        probe("h264")
+        vkFail.createNewFile()
+        run("-i", "in.mkv", "-vf", jfVf, "-c:v", "h264_v4l2m2m", "out.ts")
+        assertEquals("AF|-c:v|h264_mediacodec|-i|in.mkv|-vf|$jfVf|-c:v|h264_mediacodec|out.ts", calls().last())
+        assertTrue(File(cache, "abc123/vulkan-scale-yuv420p.no").exists())
+        log.delete()
+        run("-i", "in.mkv", "-vf", jfVf, "-c:v", "h264_v4l2m2m", "out.ts")
+        assertEquals("no second test", 1, calls().size)
+    }
+
+    @Test fun subtitleGraphsAndOddScalesStayOnTheCpu() {
+        probe("h264")
+        val complex = "[0:3]scale=1280:720[sub];[0:0]scale=1280:720[main];[main][sub]overlay"
+        run("-i", "in.mkv", "-filter_complex", complex, "-c:v", "h264_v4l2m2m", "out.ts")
+        assertTrue(calls().last().contains("|-filter_complex|$complex|"))
+        for (vf in listOf("scale=640:360,scale=320:180", "scale=w=640:h=360", "scale=640:360:flags=lanczos", "yadif,format=yuv420p")) {
+            log.delete()
+            run("-i", "in.mkv", "-vf", vf, "-c:v", "h264_v4l2m2m", "out.ts")
+            assertFalse(vf, calls().any { it.contains("init_hw_device") })
+            assertTrue(vf, calls().last().contains("|-vf|$vf|"))
+        }
+    }
+
+    @Test fun noGpuFileTurnsGpuScalingOff() {
+        probe("h264")
+        noGpu.createNewFile()
+        run("-i", "in.mkv", "-vf", jfVf, "-c:v", "h264_v4l2m2m", "out.ts")
+        assertFalse(calls().any { it.contains("init_hw_device") })
     }
 }

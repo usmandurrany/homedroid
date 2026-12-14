@@ -364,6 +364,7 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
                 cacheDir = MEDIACODEC_CACHE,
                 stamp = stamp,
                 disableFile = NO_HW_DECODE,
+                noGpuFile = NO_GPU_FILTERS,
             )
         )
         shim.setExecutable(true, false)
@@ -446,6 +447,9 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
 
         /** Inside Alpine: while this file exists, the shim decodes in software ([FfmpegShim]). */
         const val NO_HW_DECODE = "/etc/homedroid/no-hw-decode"
+
+        /** Inside Alpine: while this file exists, the shim scales on the CPU ([FfmpegShim]). */
+        const val NO_GPU_FILTERS = "/etc/homedroid/no-gpu-filters"
         const val MEDIA_STACK = "/usr/local/lib/homedroid/media-stack"
         const val AUDIOBOOKSHELF_BOOTSTRAP = "audiobookshelf-bootstrap.cjs"
 

@@ -46,6 +46,8 @@ jobs:
           go install golang.org/x/vuln/cmd/govulncheck@v1.8.0
           bash native/security-check.sh
 
+      - name: Install shader compiler
+        run: sudo apt-get update -qq && sudo apt-get install -y glslang-tools > /dev/null
       - name: Build native binaries
         run: native/build-all.sh arm64-v8a armeabi-v7a x86_64
 
